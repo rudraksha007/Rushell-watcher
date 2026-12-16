@@ -1,0 +1,8 @@
+.cache/
+*.log
+__pycache__/
+*.pyc
+temp_*
+pkg/
+src/
+*.pkg.tar*
