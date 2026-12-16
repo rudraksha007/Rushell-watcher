@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import ".."
+import qs.modules
 
 // Expanding Screen Time HUD: today's live stacked bar + breakdown + dashboard trigger
 Item {

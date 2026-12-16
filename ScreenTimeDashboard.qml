@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
-import ".."
+import qs.modules
 
 // Full-screen dimmed + blurred Screen Time Dashboard:
 // Calendar-based per-day screen time viewer, separate 7-day & 30-day aggregates,
@@ -175,20 +175,6 @@ WlrLayershell {
         } else {
             open();
         }
-    }
-
-    function submitManualRule(): void {
-        let pat = patternInput.text.trim();
-        let lbl = labelInput.text.trim() || pat;
-        let mc = classInput.text.trim() || "*";
-        if (!pat) {
-            ScreenTimeService.statusIsError = true;
-            ScreenTimeService.statusMessage = "Enter a pattern to match (e.g. YouTube)";
-            return;
-        }
-        ScreenTimeService.addRule(mc, dashboardWindow.formMatchField, pat, lbl);
-        patternInput.text = "";
-        labelInput.text = "";
     }
 
     Timer {
@@ -394,11 +380,11 @@ WlrLayershell {
                                 }
 
                                 Text {
-                                    text: "Add Rule (" + ScreenTimeService.dashboardRules.length + ")"
+                                    text: "Rules (" + ScreenTimeService.dashboardRules.length + ")"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: Theme.fontSizeSmall
                                     font.bold: true
-                                    color: dashboardWindow.showRuleForm ? Theme.accent : Theme.textPrimary
+                                    color: Theme.textPrimary
                                 }
                             }
 
@@ -408,10 +394,8 @@ WlrLayershell {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    dashboardWindow.showRuleForm = !dashboardWindow.showRuleForm;
-                                    if (dashboardWindow.showRuleForm) {
-                                        patternInput.forceActiveFocus();
-                                    }
+                                    dashboardWindow.close();
+                                    ComponentRegistry.openSettings("watcher");
                                 }
                             }
                         }
@@ -472,360 +456,7 @@ WlrLayershell {
                         }
                     }
 
-                    // Flow B: Collapsible Manual Custom Rule Form + Active Rules List
-                    Rectangle {
-                        Layout.fillWidth: true
-                        visible: dashboardWindow.showRuleForm
-                        implicitHeight: ruleFormCol.implicitHeight + 24
-                        radius: 14
-                        color: Qt.rgba(1, 1, 1, 0.05)
-                        border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
-                        border.width: 1
-
-                        ColumnLayout {
-                            id: ruleFormCol
-                            anchors {
-                                top: parent.top
-                                left: parent.left
-                                right: parent.right
-                                margins: 12
-                            }
-                            spacing: 10
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 8
-
-                                Text {
-                                    text: "Create Split Rule"
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeNormal
-                                    font.bold: true
-                                    color: Theme.textPrimary
-                                }
-
-                                Text {
-                                    text: "Promote matching windows/PWAs/terminal titles to their own top-level row"
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeSmall
-                                    color: Theme.textMuted
-                                }
-                            }
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 10
-
-                                // match_class
-                                ColumnLayout {
-                                    Layout.preferredWidth: 140
-                                    spacing: 4
-
-                                    Text {
-                                        text: "Match Class (* = any)"
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: 10
-                                        color: Theme.textMuted
-                                    }
-
-                                    Rectangle {
-                                        Layout.fillWidth: true
-                                        implicitHeight: 32
-                                        radius: 8
-                                        color: Qt.rgba(0, 0, 0, 0.28)
-                                        border.color: classInput.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.14)
-                                        border.width: 1
-
-                                        TextInput {
-                                            id: classInput
-                                            anchors {
-                                                fill: parent
-                                                leftMargin: 10
-                                                rightMargin: 10
-                                            }
-                                            verticalAlignment: TextInput.AlignVCenter
-                                            text: "*"
-                                            color: Theme.textPrimary
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            selectByMouse: true
-                                            clip: true
-                                        }
-                                    }
-                                }
-
-                                // match_field
-                                ColumnLayout {
-                                    Layout.preferredWidth: 185
-                                    spacing: 4
-
-                                    Text {
-                                        text: "Match Field"
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: 10
-                                        color: Theme.textMuted
-                                    }
-
-                                    Rectangle {
-                                        Layout.fillWidth: true
-                                        implicitHeight: 32
-                                        radius: 8
-                                        color: Qt.rgba(0, 0, 0, 0.28)
-                                        border.color: Qt.rgba(1, 1, 1, 0.14)
-                                        border.width: 1
-
-                                        RowLayout {
-                                            anchors.fill: parent
-                                            anchors.margins: 3
-                                            spacing: 3
-
-                                            Rectangle {
-                                                readonly property bool active: dashboardWindow.formMatchField === "title"
-                                                Layout.fillWidth: true
-                                                Layout.fillHeight: true
-                                                radius: 6
-                                                color: active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.28) : "transparent"
-
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: "title"
-                                                    font.family: Theme.fontFamily
-                                                    font.pixelSize: 11
-                                                    font.bold: parent.active
-                                                    color: parent.active ? Theme.accent : Theme.textSecondary
-                                                }
-
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: dashboardWindow.formMatchField = "title"
-                                                }
-                                            }
-
-                                            Rectangle {
-                                                readonly property bool active: dashboardWindow.formMatchField === "initial_title"
-                                                Layout.fillWidth: true
-                                                Layout.fillHeight: true
-                                                radius: 6
-                                                color: active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.28) : "transparent"
-
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: "initial_title"
-                                                    font.family: Theme.fontFamily
-                                                    font.pixelSize: 11
-                                                    font.bold: parent.active
-                                                    color: parent.active ? Theme.accent : Theme.textSecondary
-                                                }
-
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: dashboardWindow.formMatchField = "initial_title"
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // pattern
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 4
-
-                                    Text {
-                                        text: "Pattern (substring)"
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: 10
-                                        color: Theme.textMuted
-                                    }
-
-                                    Rectangle {
-                                        Layout.fillWidth: true
-                                        implicitHeight: 32
-                                        radius: 8
-                                        color: Qt.rgba(0, 0, 0, 0.28)
-                                        border.color: patternInput.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.14)
-                                        border.width: 1
-
-                                        TextInput {
-                                            id: patternInput
-                                            anchors {
-                                                fill: parent
-                                                leftMargin: 10
-                                                rightMargin: 10
-                                            }
-                                            verticalAlignment: TextInput.AlignVCenter
-                                            color: Theme.textPrimary
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            selectByMouse: true
-                                            clip: true
-                                            Keys.onReturnPressed: dashboardWindow.submitManualRule()
-
-                                            Text {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                visible: !patternInput.text
-                                                text: "e.g. YouTube or nvim"
-                                                font.family: Theme.fontFamily
-                                                font.pixelSize: Theme.fontSizeSmall
-                                                color: Theme.textMuted
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // custom_label
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 4
-
-                                    Text {
-                                        text: "Custom Label"
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: 10
-                                        color: Theme.textMuted
-                                    }
-
-                                    Rectangle {
-                                        Layout.fillWidth: true
-                                        implicitHeight: 32
-                                        radius: 8
-                                        color: Qt.rgba(0, 0, 0, 0.28)
-                                        border.color: labelInput.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.14)
-                                        border.width: 1
-
-                                        TextInput {
-                                            id: labelInput
-                                            anchors {
-                                                fill: parent
-                                                leftMargin: 10
-                                                rightMargin: 10
-                                            }
-                                            verticalAlignment: TextInput.AlignVCenter
-                                            color: Theme.textPrimary
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            selectByMouse: true
-                                            clip: true
-                                            Keys.onReturnPressed: dashboardWindow.submitManualRule()
-
-                                            Text {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                visible: !labelInput.text
-                                                text: "e.g. YouTube"
-                                                font.family: Theme.fontFamily
-                                                font.pixelSize: Theme.fontSizeSmall
-                                                color: Theme.textMuted
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Save Rule Button
-                                Rectangle {
-                                    Layout.alignment: Qt.AlignBottom
-                                    implicitWidth: saveRuleLbl.implicitWidth + 24
-                                    implicitHeight: 32
-                                    radius: 8
-                                    color: saveRuleMouse.containsMouse
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.34)
-                                        : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                    border.color: Theme.accent
-                                    border.width: 1
-
-                                    Text {
-                                        id: saveRuleLbl
-                                        anchors.centerIn: parent
-                                        text: "Save Rule"
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: Theme.fontSizeSmall
-                                        font.bold: true
-                                        color: Theme.accent
-                                    }
-
-                                    MouseArea {
-                                        id: saveRuleMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: dashboardWindow.submitManualRule()
-                                    }
-                                }
-                            }
-
-                            // Active Split Rules List
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                visible: ScreenTimeService.dashboardRules.length > 0
-                                spacing: 4
-
-                                Text {
-                                    text: "Active Split Rules"
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 10
-                                    font.bold: true
-                                    color: Theme.textMuted
-                                }
-
-                                Flow {
-                                    Layout.fillWidth: true
-                                    spacing: 6
-
-                                    Repeater {
-                                        model: ScreenTimeService.dashboardRules
-
-                                        delegate: Rectangle {
-                                            id: ruleChip
-                                            required property var modelData
-
-                                            implicitWidth: chipRow.implicitWidth + 14
-                                            implicitHeight: 26
-                                            radius: 8
-                                            color: Qt.rgba(1, 1, 1, 0.06)
-                                            border.color: Qt.rgba(1, 1, 1, 0.12)
-                                            border.width: 1
-
-                                            RowLayout {
-                                                id: chipRow
-                                                anchors.centerIn: parent
-                                                spacing: 6
-
-                                                Text {
-                                                    text: ruleChip.modelData.custom_label
-                                                    font.family: Theme.fontFamily
-                                                    font.pixelSize: 11
-                                                    font.bold: true
-                                                    color: Theme.accent
-                                                }
-
-                                                Text {
-                                                    text: "(" + ruleChip.modelData.match_class + " · " +
-                                                          ruleChip.modelData.match_field + " ~ \"" +
-                                                          ruleChip.modelData.pattern + "\")"
-                                                    font.family: Theme.fontFamily
-                                                    font.pixelSize: 10
-                                                    color: Theme.textMuted
-                                                }
-
-                                                Text {
-                                                    text: "✕"
-                                                    font.pixelSize: 10
-                                                    color: "#F87171"
-
-                                                    MouseArea {
-                                                        anchors.fill: parent
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: ScreenTimeService.deleteRule(ruleChip.modelData.id)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    // Split Rules are managed in Rushell Settings -> ScreenTime
 
                     // Feedback Banner
                     Rectangle {

@@ -1,0 +1,12 @@
+{
+  "id": "watcher",
+  "name": "Rushell Watcher",
+  "version": "0.1.0",
+  "api_version": 1,
+  "entrypoint": "ScreenTimeDashboard.qml",
+  "panel": "ScreenTimePanel.qml",
+  "service": "ScreenTimeService.qml",
+  "daemon": "screentime_daemon.py",
+  "settings_page": "WatcherSettingsPage.qml",
+  "capabilities": ["bar-widget", "panel", "dashboard", "daemon", "settings"]
+}
